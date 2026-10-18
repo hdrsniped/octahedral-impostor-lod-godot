@@ -31,7 +31,7 @@ func _run() -> void:
 		for hemi in [true, false]:
 			var s := OctaBakeSettings.new()
 			s.max_atlas_size = 1024
-			s.hemisphere = hemi
+			s.full_sphere = not hemi
 			var atlas := await OctaBaker.bake([src], root, s)
 			for from_below in ([false] if hemi else [false, true]):
 				for qname in QUALITIES:

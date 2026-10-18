@@ -58,7 +58,7 @@ if [ $code -eq 0 ] && grep -q "grid 12" tests/cli_tmp/log5.txt && ! grep -q "gri
 "$GODOT" --path . -s $CLI -- --help > tests/cli_tmp/log6.txt 2>&1
 code=$?
 missing=""
-for opt in scene nodes preset save-scene pack ignore-groups mode strip-source lod-mode lod-distance lod-screen-percent fade fade-margin quality write-depth split-parts back-layer search-steps precise-search layer-tolerance dedupe scene-pick-percent join-cell join-adaptive join-region-size join-region-count grid-size hemisphere max-atlas-size atlas-size material-maps emission half-res-material-maps compression output-dir out shadow-views wind-strength frame-resolution msaa padding-px batch-size help; do
+for opt in scene nodes preset save-scene pack ignore-groups mode strip-source lod-mode lod-distance lod-screen-percent fade fade-margin quality write-depth split-parts back-layer search-steps precise-search layer-tolerance dedupe scene-pick-percent join-cell join-adaptive join-region-size join-region-count grid-size full-sphere max-atlas-size atlas-size material-maps emission half-res-material-maps compression output-dir out shadow-views wind-strength frame-resolution msaa padding-px batch-size help; do
 	grep -q -- "--$opt" tests/cli_tmp/log6.txt || missing="$missing $opt"
 done
 if [ $code -eq 0 ] && [ -z "$missing" ]; then echo "PASS --help exits 0 and lists every option"; else echo "FAIL --help (exit $code, missing:$missing)"; fails=1; fi

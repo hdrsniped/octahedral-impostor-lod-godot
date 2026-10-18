@@ -58,9 +58,9 @@ Identical sources share a cached atlas (`cache_limit`, default 32, least recentl
 
 | Option | What it does |
 | --- | --- |
-| Preset | Minimal (Low, 1024, no material maps, flat depth), Fast (High, 2048, half-res maps), Quality (High, 4096, full-res maps, 2 shadow views), Max (Ultra, precise search, split parts, back layer, 24 search steps, 3 shadow views, 8x MSAA). Sets everything except placement and hemisphere (Max pins hemisphere on). |
+| Preset | Minimal (Low, 1024, no material maps, flat depth), Fast (High, 2048, half-res maps), Quality (High, 4096, full-res maps, 2 shadow views), Max (Ultra, precise search, split parts, back layer, 24 search steps, 3 shadow views, 8x MSAA, full sphere). Sets everything except placement (Max pins full sphere on). |
 | Quality | Low: 1 view. Medium: 3 blended views. High: 3 views + depth parallax. Ultra: ray search through the baked depth, about 2x High. |
-| Hemisphere | On (default): views from above and the side, twice the detail. Turn off for objects seen from below. |
+| Full sphere | Off (default): views from above and the side, twice the detail. On: also views from below, for objects you can look up at (twice the views, so half the pixels each at the same atlas size). |
 | LOD mode | Distance (40 m default) or screen size (% of screen height, converted with `octa_lod/reference_fov`, default 75). |
 | Fade | Crossfade works on all renderers: Godot's own dithered fade on Forward+, a stable screen-space dither in the card shader on Mobile and Compatibility. The band runs from LOD distance minus Fade Margin to LOD distance plus Fade Margin. |
 | Fade real mesh | Mobile and Compatibility with Crossfade (on by default): the real mesh dithers out across the same band using shared material copies (your materials stay untouched, restored on Remove, re-bake, Fade None and before scene saves). Shader materials and materials with their own distance fade are skipped: the card fades in over them and the mesh switches off behind it. Joined MultiMesh groups can fade too (`create_multimesh(..., lod_distance, fade_margin)`) on Mobile and Compatibility. |
@@ -103,7 +103,7 @@ Compatibility ignores `LIGHT_VERTEX`, so cards cannot shadow themselves there (t
 
 ## Limits
 
-- Cards are images: soft when they fill much of the screen, flat from below with Hemisphere on.
+- Cards are images: soft when they fill much of the screen, flat from below unless Full sphere is on.
 - Bad fit: roads, terrain, walls, fences, animated parts (wheels, doors, characters), glass.
 - Only `MeshInstance3D` is captured (no CSG, MultiMesh, particles). Skinned meshes bake in rest pose.
 - A card next to a mesh (sibling) does not follow if you move the mesh later. Move both, or bake the parent.

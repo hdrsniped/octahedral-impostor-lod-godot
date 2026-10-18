@@ -44,7 +44,7 @@ const SHORT_HINTS := {
 	"grid_size": "Views per side. More views, less detail per view.",
 	"max_atlas_size": "Atlas texture size in pixels.",
 	"output_dir": "Where baked atlases are saved.",
-	"hemisphere": "Side and top views only (half the views).",
+	"full_sphere": "Also views from below (twice the views, half the pixels each).",
 	"material_maps": "Bake roughness, metallic and AO.",
 	"emission": "Bake emission where something glows.",
 	"half_res_material_maps": "Material maps at half resolution (less memory).",
@@ -137,9 +137,10 @@ var _scan_mixed := false
 ## Views per side for each object (grid_size² views). More views = smoother
 ## rotation but fewer pixels per view.
 @export_range(2, 32) var grid_size := 12
-## Capture only views from above and the side (rocks, trees, buildings): twice
-## the detail. Turn off for objects you also see from below (ships, floating things).
-@export var hemisphere := true
+## Also capture views from below (twice the views, so each view gets half the
+## pixels at the same atlas size). Only needed for objects you can look up at, such as
+## ships and floating things. Off = top and side views only, twice the detail.
+@export var full_sphere := false
 ## Atlas width/height in pixels. Bigger = sharper cards and more video memory.
 @export_enum("256:256", "512:512", "1024:1024", "2048:2048", "2896:2896", "4096:4096", "8192:8192") var max_atlas_size := 2048
 ## Also capture roughness, metallic and ambient occlusion per pixel from the source
@@ -202,7 +203,7 @@ static func preset_values(p: Preset) -> Dictionary:
 		Preset.QUALITY: {quality = OctaAtlas.Quality.HIGH, grid_size = 16, max_atlas_size = 4096, compression = Compression.LOSSLESS,
 				half_res_material_maps = false, shadow_views = 2},
 		Preset.MAX: {quality = OctaAtlas.Quality.ULTRA, grid_size = 16, max_atlas_size = 4096, compression = Compression.LOSSLESS,
-				split_parts = true, back_layer = true, precise_search = true, search_steps = 24, hemisphere = true,
+				split_parts = true, back_layer = true, precise_search = true, search_steps = 24, full_sphere = true,
 				half_res_material_maps = false, shadow_views = 3, msaa = Viewport.MSAA_8X},
 	}.get(p, {})
 	if v.is_empty():

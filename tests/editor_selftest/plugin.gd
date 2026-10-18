@@ -615,7 +615,7 @@ func _options_checks(dock: Object, plug: Object, dialog: ConfirmationDialog, set
 		s.shadow_views = 3
 		s.half_res_material_maps = not s.half_res_material_maps
 		s.write_depth = p != OctaBakeSettings.Preset.MINIMAL
-		s.hemisphere = false
+		s.full_sphere = true
 		s.fade = OctaLOD.Fade.NONE
 		s.apply_preset(p)
 		presets[p] = s
@@ -626,7 +626,7 @@ func _options_checks(dock: Object, plug: Object, dialog: ConfirmationDialog, set
 	_check(mn.quality == OctaAtlas.Quality.LOW and mn.max_atlas_size == 1024 and not mn.write_depth and not mn.material_maps and not mn.emission and mn.shadow_views == 1 and not mn.precise_search and mn.fade == OctaLOD.Fade.CROSSFADE, "Minimal preset: Low, 1024, flat depth, no material maps, 1 shadow view, crossfade")
 	_check(fa.quality == OctaAtlas.Quality.HIGH and fa.max_atlas_size == 2048 and fa.grid_size == 10 and fa.write_depth and fa.half_res_material_maps and fa.shadow_views == 1 and not fa.precise_search, "Fast preset: High, 2048, 10x10 views, depth, half-res maps, 1 shadow view")
 	_check(qu.quality == OctaAtlas.Quality.HIGH and qu.max_atlas_size == 4096 and qu.grid_size == 16 and not qu.half_res_material_maps and qu.shadow_views == 2 and not qu.precise_search and not qu.split_parts, "Quality preset: High, 4096, 16x16 views, full-res maps, 2 shadow views")
-	_check(mx.quality == OctaAtlas.Quality.ULTRA and mx.max_atlas_size == 4096 and mx.split_parts and mx.back_layer and mx.precise_search and mx.search_steps == 24 and mx.shadow_views == 3 and mx.hemisphere and not mx.half_res_material_maps and mx.msaa == Viewport.MSAA_8X, "Max preset: Ultra, precise, split parts, back layer, 24 steps, 3 shadow views, 8x MSAA, hemisphere on")
+	_check(mx.quality == OctaAtlas.Quality.ULTRA and mx.max_atlas_size == 4096 and mx.split_parts and mx.back_layer and mx.precise_search and mx.search_steps == 24 and mx.shadow_views == 3 and mx.full_sphere and not mx.half_res_material_maps and mx.msaa == Viewport.MSAA_8X, "Max preset: Ultra, precise, split parts, back layer, 24 steps, 3 shadow views, 8x MSAA, full sphere")
 	var preset_ui: OptionButton = _find(dialog, func(n: Node) -> bool: return n is OptionButton)
 	_check(OctaBakeSettings.PRESET_TIPS.size() == OctaBakeSettings.PRESET_NAMES.size() and preset_ui.item_count == OctaBakeSettings.PRESET_NAMES.size() and range(preset_ui.item_count).all(func(i: int) -> bool: return not preset_ui.get_item_tooltip(i).is_empty()), "every preset has a tooltip in the dialog")
 	var max_before := OctaBakeSettings.preset_values(OctaBakeSettings.Preset.MAX)

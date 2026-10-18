@@ -33,7 +33,7 @@ func _run() -> void:
 	root.add_child(_world)
 	var s := OctaBakeSettings.new()
 	s.max_atlas_size = 1024
-	s.hemisphere = false
+	s.full_sphere = true
 	var objects := {"Rock": DemoObjects.rock(3), "Tree": DemoObjects.tree()}
 	for oname in objects:
 		var src: Node3D = objects[oname]

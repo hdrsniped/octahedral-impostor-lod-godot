@@ -33,7 +33,7 @@ func _arg(key: String, def: String) -> String:
 func _run() -> void:
 	var settings := OctaBakeSettings.new()
 	settings.grid_size = int(_arg("grid", "12"))
-	settings.hemisphere = _arg("hemi", "1") == "1"
+	settings.full_sphere = _arg("hemi", "1") != "1"
 	settings.back_layer = _arg("back", "0") == "1"
 	settings.search_steps = int(_arg("steps", "8"))
 	settings.precise_search = _arg("precise", "0") == "1"

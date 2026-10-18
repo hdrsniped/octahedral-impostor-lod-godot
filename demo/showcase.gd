@@ -435,7 +435,7 @@ func _run_loading_and_bake() -> void:
 	var sources: Array = _models.map(func(m: Node3D) -> Node3D: return m.duplicate())
 	var settings := OctaBakeSettings.new()
 	settings.grid_size = 16
-	settings.hemisphere = true
+	settings.full_sphere = false
 	settings.max_atlas_size = 4096
 	settings.msaa = Viewport.MSAA_4X
 	settings.batch_size = 8

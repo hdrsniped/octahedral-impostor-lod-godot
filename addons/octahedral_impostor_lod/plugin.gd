@@ -931,6 +931,8 @@ func _save_settings() -> void:
 
 func _load_settings() -> void:
 	var d: Dictionary = EditorInterface.get_editor_settings().get_project_metadata("octa_lod", "bake_settings", {})
+	if d.has("hemisphere") and not d.has("full_sphere"):
+		_settings.full_sphere = not bool(d["hemisphere"])
 	for p in _stored_properties():
 		if d.has(p):
 			_settings.set(p, d[p])
