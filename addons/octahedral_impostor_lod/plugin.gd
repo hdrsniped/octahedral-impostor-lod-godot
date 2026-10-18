@@ -704,6 +704,7 @@ func join_cards(cards: Array) -> void:
 		return
 	var groups := {}
 	var by_object := {}
+	var atlases := {}
 	for c in cards:
 		if c is OctaImpostor and c.atlas != null and c.is_inside_tree():
 			var cell := Vector3i((c.global_position / _settings.join_cell).floor())
@@ -713,6 +714,7 @@ func join_cards(cards: Array) -> void:
 			groups[key].append(c)
 			var obj_key := "%d|%d" % [c.atlas.get_instance_id(), c.object_index]
 			by_object[obj_key] = int(by_object.get(obj_key, 0)) + 1
+			atlases[c.atlas.get_instance_id()] = true
 	var ur := get_undo_redo()
 	ur.create_action("Join Impostors")
 	var draw_calls := 0
@@ -759,8 +761,10 @@ func join_cards(cards: Array) -> void:
 				near = true
 		if near:
 			_toast("Same-object cards must sit within %.0f m (Join Cell)." % _settings.join_cell, EditorToaster.SEVERITY_WARNING)
+		elif atlases.size() > 1:
+			_toast("These cards are in different atlases. Bake the objects together, then join.", EditorToaster.SEVERITY_WARNING)
 		else:
-			_toast("Join needs copies of one baked card, not two separately baked objects.", EditorToaster.SEVERITY_WARNING)
+			_toast("Each object is its own atlas entry. Bake them together, or duplicate one card.", EditorToaster.SEVERITY_WARNING)
 		return
 	ur.commit_action()
 	_toast("Joined %d cards into %d draw calls. Undo restores them." % [joined, draw_calls])
