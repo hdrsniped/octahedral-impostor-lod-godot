@@ -14,7 +14,7 @@ const HELP_TEXT := """[b]Menu (3D toolbar)[/b]
 [b]Bake Scene...[/b]  Checklist of every object with its on-screen size; small ones are pre-ticked. A group is one item.
 [b]Bake Group[/b]  Bake the selected OctaImpostorGroup with its own settings. With a Chunk LOD distance on the group, one extra card of the whole group is baked for beyond that distance and the object cards stop there.
 [b]Re-bake Selected / Re-bake All Impostors in Scene[/b]  Bake again with the settings saved in each atlas (or its group). Properties you changed on a card are kept.
-[b]Join Selected Impostors[/b]  Merge nearby cards of one object into MultiMeshes, one per Join Cell (one draw call each). Adaptive Join (bake dialog, Scene and joining) also splits crowded cells into small regions in Z-order, so off-screen regions are skipped. Joined groups have no LOD distance: their real meshes are hidden and the impostors stay on at every distance (undo restores the meshes).
+[b]Join Selected Impostors[/b]  Merge nearby cards of one object into MultiMeshes, one per Join Cell (one draw call each). It needs several copies of the same baked card: bake the object once and duplicate the card, because two objects baked separately are two different entries in the atlas. Adaptive Join (bake dialog, Scene and joining) also splits crowded cells into small regions in Z-order, so off-screen regions are skipped. Joined groups have no LOD distance: their real meshes are hidden and the impostors stay on at every distance (undo restores the meshes).
 [b]Pack Selected Atlases...[/b]  Merge the atlases of the selected cards into shared ones without re-baking (same grid, view size, padding and options). Cards then share one material per quality and can be joined. Undoable.
 [b]Remove Impostors from Selected[/b]  Delete cards and restore the real objects.
 [b]Check Quality of Selected[/b]  Compare card and real mesh from 8 angles.
@@ -703,6 +703,7 @@ func join_cards(cards: Array) -> void:
 	if root == null:
 		return
 	var groups := {}
+	var by_object := {}
 	for c in cards:
 		if c is OctaImpostor and c.atlas != null and c.is_inside_tree():
 			var cell := Vector3i((c.global_position / _settings.join_cell).floor())
@@ -710,6 +711,8 @@ func join_cards(cards: Array) -> void:
 			if not groups.has(key):
 				groups[key] = []
 			groups[key].append(c)
+			var obj_key := "%d|%d" % [c.atlas.get_instance_id(), c.object_index]
+			by_object[obj_key] = int(by_object.get(obj_key, 0)) + 1
 	var ur := get_undo_redo()
 	ur.create_action("Join Impostors")
 	var draw_calls := 0
@@ -750,7 +753,14 @@ func join_cards(cards: Array) -> void:
 		draw_calls += 1
 		joined += g.size()
 	if draw_calls == 0:
-		_toast("Select two or more cards of the same object, close together.", EditorToaster.SEVERITY_WARNING)
+		var near := false
+		for k in by_object:
+			if by_object[k] >= 2:
+				near = true
+		if near:
+			_toast("Same-object cards must sit within %.0f m (Join Cell)." % _settings.join_cell, EditorToaster.SEVERITY_WARNING)
+		else:
+			_toast("Join needs copies of one baked card, not two separately baked objects.", EditorToaster.SEVERITY_WARNING)
 		return
 	ur.commit_action()
 	_toast("Joined %d cards into %d draw calls. Undo restores them." % [joined, draw_calls])
