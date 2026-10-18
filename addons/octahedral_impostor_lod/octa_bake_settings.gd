@@ -12,7 +12,7 @@ const PRESET_TIPS := [
 	"The fastest this addon gets: Low quality, 8x8 views on a 1024 atlas, VRAM compression, no material maps, flat depth (the card does not cast or self-shadow), 1 shadow view.",
 	"For many props at once: High quality, 10x10 views on a 2048 atlas, VRAM compression, half-res material maps, 1 shadow view.",
 	"The best quality without trading much performance: High quality, 16x16 views on a 4096 atlas, lossless, full-res material maps, 2 shadow views.",
-	"Maximum quality at any cost: Ultra with precise search, split parts, back layer and 24 search steps, 16x16 views on a 4096 atlas, lossless, full-res material maps, 3 shadow views, 8x MSAA capture.",
+	"Maximum quality at any cost: every side of the object (full sphere), Ultra with precise search, 32 search steps, split parts, back layer, 32x32 views on a 4096 atlas, lossless, full-res material maps, 3 shadow views, 8x MSAA capture.",
 ]
 const COST := [1.0, 3.0, 5.0, 10.0]
 const AVERAGED_NOTE := "Material maps are off: roughness and metallic are averaged over each object's materials"
@@ -142,7 +142,10 @@ var _scan_mixed := false
 ## ships and floating things. Off = top and side views only, twice the detail.
 @export var full_sphere := false
 ## Atlas width/height in pixels. Bigger = sharper cards and more video memory.
-@export_enum("256:256", "512:512", "1024:1024", "2048:2048", "2896:2896", "4096:4096", "8192:8192") var max_atlas_size := 2048
+## 4096 is the largest that bakes reliably; 8192 atlases crash the capture.
+@export_enum("256:256", "512:512", "1024:1024", "2048:2048", "2896:2896", "4096:4096") var max_atlas_size := 2048:
+	set(v):
+		max_atlas_size = mini(v, 4096)
 ## Also capture roughness, metallic and ambient occlusion per pixel from the source
 ## materials (one more atlas texture). Off = one roughness/metallic value per object, averaged
 ## over its materials (objects that mix shiny and rough materials lose that difference).
@@ -202,8 +205,8 @@ static func preset_values(p: Preset) -> Dictionary:
 		Preset.FAST: {quality = OctaAtlas.Quality.HIGH, grid_size = 10, max_atlas_size = 2048, compression = Compression.VRAM},
 		Preset.QUALITY: {quality = OctaAtlas.Quality.HIGH, grid_size = 16, max_atlas_size = 4096, compression = Compression.LOSSLESS,
 				half_res_material_maps = false, shadow_views = 2},
-		Preset.MAX: {quality = OctaAtlas.Quality.ULTRA, grid_size = 16, max_atlas_size = 4096, compression = Compression.LOSSLESS,
-				split_parts = true, back_layer = true, precise_search = true, search_steps = 24, full_sphere = true,
+		Preset.MAX: {quality = OctaAtlas.Quality.ULTRA, grid_size = 32, max_atlas_size = 4096, compression = Compression.LOSSLESS,
+				split_parts = true, back_layer = true, precise_search = true, search_steps = 32, full_sphere = true,
 				half_res_material_maps = false, shadow_views = 3, msaa = Viewport.MSAA_8X},
 	}.get(p, {})
 	if v.is_empty():

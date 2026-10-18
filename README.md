@@ -58,7 +58,7 @@ Identical sources share a cached atlas (`cache_limit`, default 32, least recentl
 
 | Option | What it does |
 | --- | --- |
-| Preset | Minimal (Low, 1024, no material maps, flat depth), Fast (High, 2048, half-res maps), Quality (High, 4096, full-res maps, 2 shadow views), Max (Ultra, precise search, split parts, back layer, 24 search steps, 3 shadow views, 8x MSAA, full sphere). Sets everything except placement (Max pins full sphere on). |
+| Preset | Minimal (Low, 1024, no material maps, flat depth), Fast (High, 2048, half-res maps), Quality (High, 4096, full-res maps, 2 shadow views), Max (everything at its maximum: Ultra quality and precise search, 32 search steps, 32x32 views from every side on a 4096 atlas, lossless, full-res maps, split parts, back layer, 3 shadow views, 8x MSAA). Sets everything except placement. |
 | Quality | Low: 1 view. Medium: 3 blended views. High: 3 views + depth parallax. Ultra: ray search through the baked depth, about 2x High. |
 | Full sphere | Off (default): views from above and the side, twice the detail. On: also views from below, for objects you can look up at (twice the views, so half the pixels each at the same atlas size). |
 | LOD mode | Distance (40 m default) or screen size (% of screen height, converted with `octa_lod/reference_fov`, default 75). |
