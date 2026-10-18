@@ -255,7 +255,7 @@ func _scan(sources: Array) -> void:
 	_scan_mixed = OctaBaker.has_mixed_constants(sources, split_parts)
 
 
-func describe(count: int, sources: Array = []) -> String:
+func describe(count: int, sources: Array = [], with_warnings := true) -> String:
 	var l := layout(count)
 	var layer := float(l.side * l.side) * (1.0 if compression == Compression.VRAM else 4.0) * 4.0 / 3.0
 	var map_scale := 0.25 if half_res_material_maps else 1.0
@@ -272,4 +272,18 @@ func describe(count: int, sources: Array = []) -> String:
 		notes += " (parallax refine)"
 	if averages_materials(sources):
 		notes += " (%s)" % AVERAGED_NOTE
-	return "%d object(s) -> %dx%d atlas, %d px per view, ~%.0f MB of video memory%s" % [count, l.cols * grid_size * l.frame, l.rows * grid_size * l.frame, l.frame, bytes / 1048576.0, notes]
+	var warnings := PackedStringArray()
+	if with_warnings and precise_search and quality < OctaAtlas.Quality.ULTRA:
+		warnings.append("Precise search is ignored below Ultra.")
+	if with_warnings and coverage_pyramid and precise_search:
+		warnings.append("Coverage pyramid is baked but unused while precise search is on.")
+	if with_warnings and parallax_refine and quality >= OctaAtlas.Quality.HIGH:
+		warnings.append("Parallax refine only applies below High.")
+	if with_warnings and not write_depth:
+		warnings.append("Depth writing is off: the card does not cast or self-shadow.")
+	if with_warnings and l.frame < 32:
+		warnings.append("Atlas is crowded at %d px per view: raise max_atlas_size or bake fewer objects." % l.frame)
+	var text := "%d object(s) -> %dx%d atlas, %d px per view, ~%.0f MB of video memory%s" % [count, l.cols * grid_size * l.frame, l.rows * grid_size * l.frame, l.frame, bytes / 1048576.0, notes]
+	if not warnings.is_empty():
+		text += " " + " ".join(warnings)
+	return text

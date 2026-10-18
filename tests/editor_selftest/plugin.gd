@@ -57,6 +57,7 @@ func _undo() -> void:
 	await get_tree().process_frame
 
 
+
 func _hint_rows(n: Node) -> int:
 	var count := 0
 	for c in n.get_children():
@@ -83,7 +84,14 @@ func _run() -> void:
 	var dialog: ConfirmationDialog = _find(EditorInterface.get_base_control(), func(n: Node) -> bool: return n is ConfirmationDialog and n.title == "Bake Octahedral Impostors")
 	var inspector: EditorInspector = _find(dialog, func(n: Node) -> bool: return n is EditorInspector)
 	_check(_menu != null and dialog != null and inspector != null, "menu, dialog and inspector exist")
-	var settings: OctaBakeSettings = inspector.get_edited_object()
+	var edited: Object = inspector.get_edited_object()
+	var settings: OctaBakeSettings = null
+	if edited is OctaBakeView:
+		settings = (edited as OctaBakeView).settings
+	elif edited is OctaBakeSettings:
+		settings = edited as OctaBakeSettings
+	var live: Object = Engine.get_meta(OctaImpostorGroup.PLUGIN_META)
+	_check(settings != null and settings == live.get("_settings") and edited != settings, "the short bake form edits a view over the live bake settings")
 	settings.mode = OctaLOD.Mode.DYNAMIC_LOD
 	settings.strip_source = false
 	settings.max_atlas_size = 1024
@@ -637,7 +645,27 @@ func _options_checks(dock: Object, plug: Object, dialog: ConfirmationDialog, set
 	ins.property_edited.emit("lod_distance")
 	_check(preset_ui.get_selected() == OctaBakeSettings.Preset.QUALITY, "changing a placement setting the preset does not own keeps the preset")
 	await get_tree().process_frame
-	_check(OctaBakeSettings.SHORT_HINTS.size() >= 30 and _hint_rows(dialog) >= 30, "the bake dialog explains every setting on hover (%d rows)" % _hint_rows(dialog))
+	if not dialog.visible:
+		dialog.popup_centered()
+		for i in 4:
+			await get_tree().process_frame
+	var screen := EditorInterface.get_base_control().get_viewport_rect().size
+	var need := dialog.get_contents_minimum_size()
+	_check(dialog.size.x <= screen.x * 0.85 and dialog.size.y <= screen.y * 0.85 and need.y <= dialog.size.y and need.x <= dialog.size.x, "the open bake dialog fits the editor and its content minimum (%d x %d of %d x %d, needs %d x %d)" % [dialog.size.x, dialog.size.y, screen.x, screen.y, need.x, need.y])
+	var simple_hints := _hint_rows(dialog)
+	_check(OctaBakeSettings.SHORT_HINTS.size() >= 30 and simple_hints >= 12 and simple_hints < OctaBakeSettings.SHORT_HINTS.size(), "the short bake form explains its settings on hover (%d rows)" % simple_hints)
+	plug.set_advanced(true)
+	for i in 6:
+		await get_tree().process_frame
+	var all_hints := _hint_rows(dialog)
+	_check(all_hints >= 30 and all_hints > simple_hints, "All options explains every bake setting on hover (%d rows)" % all_hints)
+	plug.set_advanced(false)
+	for i in 6:
+		await get_tree().process_frame
+	_check(_hint_rows(dialog) == simple_hints and not plug.is_advanced(), "turning All options off returns to the short form")
+	dialog.hide()
+
+
 	settings.apply_preset(OctaBakeSettings.Preset.FAST)
 	_check(plug._matching_preset() == OctaBakeSettings.Preset.FAST, "the preset matching the saved settings is selected again")
 	settings.grid_size = 7

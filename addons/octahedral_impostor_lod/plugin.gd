@@ -3,8 +3,14 @@ extends EditorPlugin
 
 enum { BAKE, REMOVE, CHECK, SCENE, JOIN, REBAKE, HELP, GROUP, REBAKE_ALL, SELECT_ALL, PACK }
 
+const BAKE_VIEW := preload("res://addons/octahedral_impostor_lod/octa_bake_view.gd")
+const DIALOG_WIDTH := 700.0
+const DIALOG_HEIGHT_RATIO := 0.72
+const DIALOG_MAX_HEIGHT := 720.0
+const DIALOG_MIN_HEIGHT := 320.0
+
 const HELP_TEXT := """[b]Menu (3D toolbar)[/b]
-[b]Bake Selected...[/b]  Bake the selected objects with the dialog settings. Pick a preset, then change anything (hover an option for help).
+[b]Bake Selected...[/b]  Bake the selected objects with the dialog settings. Pick a preset, then change anything (hover an option for help). All options in the dialog header shows the full inspector; the short form keeps what a bake needs.
 [b]Bake Scene...[/b]  Checklist of every object with its on-screen size; small ones are pre-ticked. A group is one item.
 [b]Bake Group[/b]  Bake the selected OctaImpostorGroup with its own settings. With a Chunk LOD distance on the group, one extra card of the whole group is baked for beyond that distance and the object cards stop there.
 [b]Re-bake Selected / Re-bake All Impostors in Scene[/b]  Bake again with the settings saved in each atlas (or its group). Properties you changed on a card are kept.
@@ -32,8 +38,11 @@ OctaBakeQueue.shared(get_tree()).enqueue(node) bakes at runtime within a frame b
 var _menu: MenuButton
 var _dialog: ConfirmationDialog
 var _info: Label
+var _info_scroll: ScrollContainer
 var _preset: OptionButton
+var _advanced: CheckButton
 var _inspector: EditorInspector
+var _view: Resource
 var _progress: AcceptDialog
 var _progress_bar: ProgressBar
 var _progress_label: Label
@@ -44,6 +53,7 @@ var _help: AcceptDialog
 var _settings := OctaBakeSettings.new()
 var _busy := false
 var _save_queued := false
+var _dock_scroll: ScrollContainer
 
 
 # --- Menu and dialog ---
@@ -74,7 +84,7 @@ func _enter_tree() -> void:
 	_dialog = ConfirmationDialog.new()
 	_dialog.title = "Bake Octahedral Impostors"
 	_dialog.ok_button_text = "Bake"
-	_dialog.min_size = Vector2i(Vector2(460, 560) * EditorInterface.get_editor_scale())
+	_dialog.min_size = Vector2i(420, 320)
 	var box := VBoxContainer.new()
 	var row := HBoxContainer.new()
 	var pl := Label.new()
@@ -88,33 +98,53 @@ func _enter_tree() -> void:
 	_preset.tooltip_text = "Fills in quality, atlas, depth, fade, shadow and complex-shape options for a typical use. It never changes the placement (mode, LOD distance). Change anything afterwards."
 	_preset.item_selected.connect(_on_preset)
 	row.add_child(_preset)
+	_advanced = CheckButton.new()
+	_advanced.text = "All options"
+	_advanced.tooltip_text = "Show every bake option, including the rare ones. Off shows only the settings needed for a good bake."
+	_advanced.toggled.connect(_on_advanced)
+	row.add_child(_advanced)
+
 	box.add_child(row)
+	_info_scroll = ScrollContainer.new()
+	_info_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_info_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	box.add_child(_info_scroll)
 	_info = Label.new()
 	_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	box.add_child(_info)
+	_info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_info_scroll.add_child(_info)
 	_inspector = EditorInspector.new()
 	_inspector.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_inspector.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_ALWAYS
 	_inspector.property_edited.connect(func(p: String) -> void:
 		if _preset_owns(p):
 			_preset.select(0)
 		_queue_save()
 		_update_info()
-		_apply_hints.call_deferred())
+		_hints_later())
 	box.add_child(_inspector)
 	_dialog.add_child(box)
 	_dialog.confirmed.connect(_bake)
 	EditorInterface.get_base_control().add_child(_dialog)
 	_load_settings()
 	_preset.select(_matching_preset())
-	_inspector.edit(_settings)
-	_apply_hints.call_deferred()
+	_view = BAKE_VIEW.new()
+	_view.settings = _settings
+	_inspector.edit(_view)
+	_hints_later()
 	_build_progress()
 	_build_help()
 	_picker = preload("res://addons/octahedral_impostor_lod/octa_scene_picker.gd").new()
 	_picker.chosen.connect(_on_picked)
 	EditorInterface.get_base_control().add_child(_picker)
 	_dock = preload("res://addons/octahedral_impostor_lod/octa_dock.gd").new(self)
-	add_control_to_dock(DOCK_SLOT_RIGHT_UL, _dock)
+	_dock_scroll = ScrollContainer.new()
+	_dock_scroll.name = "Impostors"
+	_dock_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_dock_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_ALWAYS
+	_dock.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_dock_scroll.add_child(_dock)
+	add_control_to_dock(DOCK_SLOT_RIGHT_UL, _dock_scroll)
 
 
 func _exit_tree() -> void:
@@ -126,7 +156,8 @@ func _exit_tree() -> void:
 	_progress.queue_free()
 	_picker.queue_free()
 	_help.queue_free()
-	remove_control_from_docks(_dock)
+	remove_control_from_docks(_dock_scroll)
+	_dock_scroll.queue_free()
 	_dock.queue_free()
 
 
@@ -140,8 +171,11 @@ func _on_menu(id: int) -> void:
 			elif _selected().is_empty():
 				_toast("Select one or more 3D objects with meshes first.", EditorToaster.SEVERITY_WARNING)
 			else:
+				var target := _dialog_target()
+				_dialog.max_size = target
+				_dialog.size = target
 				_update_info()
-				_dialog.popup_centered()
+				_dialog.popup_centered_clamped(target, 0.9)
 		SCENE:
 			open_scene_picker()
 		REMOVE:
@@ -186,16 +220,63 @@ func _update_info() -> void:
 	if nodes.size() > 5:
 		names += ", ..."
 	_info.text = "Selected: %s\n%s\n%s" % [names, _settings.describe(nodes.size(), nodes), _settings.cost_text(nodes)]
+	if not _dialog.visible:
+		_shape_info()
+
+
+func _dialog_target() -> Vector2i:
+	var editor := EditorInterface.get_base_control().get_viewport_rect().size
+	var w := minf(clampf(editor.x * 0.66, 460.0, DIALOG_WIDTH), maxf(editor.x - 32.0, 260.0))
+	var h := minf(maxf(editor.y * DIALOG_HEIGHT_RATIO, DIALOG_MIN_HEIGHT), DIALOG_MAX_HEIGHT)
+	h = minf(h, maxf(editor.y - 48.0, 200.0))
+	return Vector2i(int(w), int(h))
+
+
+func _shape_info() -> void:
+	var line := maxf(_info.get_line_height(), 1.0)
+	var lines := maxi(3, int(_dialog.size.y * 0.40 / line))
+	_info_scroll.custom_minimum_size = Vector2(0.0, lines * line)
+	_info.size = Vector2(maxf(_dialog.size.x - 40.0, 200.0), _info.size.y)
+	_info.get_minimum_size()
 
 
 func _on_preset(i: int) -> void:
 	_settings.apply_preset(i)
-	_inspector.edit(null)
-	_inspector.edit(_settings)
-	_apply_hints.call_deferred()
+	_refresh_edit()
 	_update_info()
 	if i != OctaBakeSettings.Preset.CUSTOM:
 		_queue_save()
+
+
+func _refresh_edit() -> void:
+	_inspector.edit(null)
+	_inspector.edit(_settings if _advanced.button_pressed else _view)
+	_hints_later()
+
+
+func _hints_later() -> void:
+	_apply_hints.call_deferred()
+	_hints_next.call_deferred()
+
+
+func _hints_next() -> void:
+	await get_tree().process_frame
+	_apply_hints()
+	await get_tree().process_frame
+	_apply_hints()
+
+
+func _on_advanced(_on: bool) -> void:
+	_refresh_edit()
+
+
+func set_advanced(on: bool) -> void:
+	_advanced.set_pressed_no_signal(on)
+	_on_advanced(on)
+
+
+func is_advanced() -> bool:
+	return _advanced.button_pressed
 
 
 func _matching_preset() -> int:
@@ -510,7 +591,7 @@ func _run_bake(nodes: Array[Node3D], s: OctaBakeSettings, group: OctaImpostorGro
 	for k in replaced.size():
 		_remove_undo_actions(ur, old_sources[k], replaced[k])
 	ur.commit_action()
-	_toast("Baked %d object(s) into %s (%s)." % [bake_list.size(), path, s.describe(bake_list.size()).get_slice(" -> ", 1)])
+	_toast("Baked %d object(s) into %s (%s)." % [bake_list.size(), path, s.describe(bake_list.size(), [], false).get_slice(" -> ", 1)])
 	if group != null and group.chunk_lod_distance > 0.0:
 		if chunk_atlas == null:
 			_toast("The chunk card bake failed; the object cards were baked. See the Output panel.", EditorToaster.SEVERITY_WARNING)

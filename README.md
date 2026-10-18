@@ -22,7 +22,7 @@ What makes this different: on fast-moving games normal LOD fails to give good vi
 ## Quick start
 
 1. Open a 3D scene, select a node that contains a `MeshInstance3D` (or the mesh itself).
-2. Octahedral Impostor LOD > **Bake Selected...**, pick a preset, press Bake.
+2. Octahedral Impostor LOD > **Bake Selected...**, pick a preset, press Bake. The dialog opens with the settings a good bake needs; **All options** in its header shows the rare ones and remembers your choice for the session. It also stays inside the editor window and scrolls its estimate text.
 3. The atlas lands in `res://octa_impostors/` and each object gets an `OctaImpostor` card. Undo works, or use **Remove Impostors from Selected**.
 
 Other menu items: Bake Scene (checklist, small objects pre-ticked), Bake Group, Re-bake Selected / Re-bake All, Join Selected Impostors, Check Quality of Selected, Select Impostors in Scene, Help. Baking needs a real window, not `--headless`.
@@ -116,7 +116,7 @@ Compatibility ignores `LIGHT_VERTEX`, so cards cannot shadow themselves there (t
 - CLI baker (needs a window), `--help` lists every flag:
 
 ```
-godot --path <project> -s res://addons/octahedral_impostor_lod/tools/octa_bake_cli.gd -- --scene=res://x.tscn --nodes=Rock,Tree --preset=balanced --save-scene
+godot --path <project> -s res://addons/octahedral_impostor_lod/tools/octa_bake_cli.gd -- --scene=res://x.tscn --nodes=Rock,Tree --preset=quality --save-scene
 ```
 
 - Demo: open this repo as a project and press Play. Level 2 is a field of props with real/impostor hot-swap (F), quality (F1-F4), debug views (D), join (J), auto LOD (O), wind on the tree (K) and a benchmark (B). A toggles the analytics panel.

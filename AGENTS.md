@@ -34,8 +34,8 @@ Standalone Godot 4.7 editor plugin + runtime addon that bakes 3D objects into oc
 - After a change, record the measured numbers in `CHANGELOG.md` and in the design notes, and update this file or a child when a contract changes.
 
 ## Verification
-- Full suite: `GODOT="<godot>" bash tests/run_all.sh` (about 20 minutes; 63 entries).
-- Editor self-test: `bash tests/run_editor_test.sh "<godot>"` — expect 137 PASS, 0 FAIL.
+- Full suite: `GODOT="<godot>" bash tests/run_all.sh` (about 20 minutes; 64 entries).
+- Editor self-test: `bash tests/run_editor_test.sh "<godot>"` — expect 148 PASS, 0 FAIL.
 - CLI: `bash tests/cli_test.sh "<godot>"` — expect `RESULT PASS`.
 - Backward compatibility: `godot --path . -s res://tests/compat_test.gd` — 0 differing pixels on each renderer.
 - Accuracy: `godot --path . -s res://tests/visual_test.gd` (prints ACCURACY lines, not RESULT).

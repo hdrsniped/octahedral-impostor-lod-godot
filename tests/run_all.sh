@@ -90,6 +90,7 @@ run wind_compat    --rendering-method gl_compatibility -s res://tests/wind_test.
 run demo_forward   --resolution 1920x1080 -s res://tests/demo_smoke_test.gd -- --shots="$PWD/tests/out/demo_forward"
 run demo_mobile    --rendering-method mobile --resolution 1920x1080 -s res://tests/demo_smoke_test.gd -- --shots="$PWD/tests/out/demo_mobile"
 run demo_compat    --rendering-method gl_compatibility --resolution 1920x1080 -s res://tests/demo_smoke_test.gd -- --shots="$PWD/tests/out/demo_compat"
+run settings_warning -s res://tests/settings_warning_test.gd
 echo "== cli"
 bash tests/cli_test.sh "$GODOT"
 echo "== editor"
