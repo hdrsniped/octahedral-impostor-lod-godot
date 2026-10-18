@@ -195,7 +195,7 @@ func _on_menu(id: int) -> void:
 		CHECK:
 			_check()
 		HELP:
-			_help.popup_centered()
+			_open_help()
 
 
 func _selected() -> Array[Node3D]:
@@ -342,7 +342,7 @@ func _build_help() -> void:
 	_help = AcceptDialog.new()
 	_help.title = "Octahedral Impostor LOD - Help"
 	_help.ok_button_text = "Close"
-	_help.min_size = Vector2i(Vector2(620, 560) * EditorInterface.get_editor_scale())
+	_help.min_size = Vector2i(420, 320)
 	var text := RichTextLabel.new()
 	text.bbcode_enabled = true
 	text.text = HELP_TEXT.replace("\r", "")
@@ -351,6 +351,13 @@ func _build_help() -> void:
 	_help.add_button("Open README", false, "readme")
 	_help.custom_action.connect(func(_a: StringName) -> void: OS.shell_open(ProjectSettings.globalize_path("res://addons/octahedral_impostor_lod/README.md")))
 	EditorInterface.get_base_control().add_child(_help)
+
+
+func _open_help() -> void:
+	var target := _dialog_target()
+	_help.max_size = target
+	_help.size = target
+	_help.popup_centered_clamped(target, 0.9)
 
 
 func _register_settings() -> void:
@@ -743,10 +750,10 @@ func join_cards(cards: Array) -> void:
 		draw_calls += 1
 		joined += g.size()
 	if draw_calls == 0:
-		_toast("Select at least two impostors of the same object that are close together to join them.", EditorToaster.SEVERITY_WARNING)
+		_toast("Select two or more cards of the same object, close together.", EditorToaster.SEVERITY_WARNING)
 		return
 	ur.commit_action()
-	_toast("Joined %d impostor(s) into %d draw call(s). Their real meshes are hidden; undo restores them." % [joined, draw_calls])
+	_toast("Joined %d cards into %d draw calls. Undo restores them." % [joined, draw_calls])
 	_dock.refresh()
 
 
@@ -759,7 +766,7 @@ func pack_atlases(cards: Array) -> bool:
 		if c.atlas != null and not sources.has(c.atlas):
 			sources.append(c.atlas)
 	if sources.size() < 2:
-		_toast("Select impostors that use at least two different atlases to pack them into one.", EditorToaster.SEVERITY_WARNING)
+		_toast("Select cards from at least two different atlases.", EditorToaster.SEVERITY_WARNING)
 		return false
 	var limit := 4096
 	for a: OctaAtlas in sources:
@@ -767,7 +774,13 @@ func pack_atlases(cards: Array) -> bool:
 	var map := {}
 	var packed := OctaPacker.pack(sources, limit, map)
 	if map.is_empty():
-		_toast("These atlases cannot be packed together: they differ in format, grid size, view size, padding, maps or atlas options.", EditorToaster.SEVERITY_WARNING)
+		var why := "the layout"
+		for i in range(1, sources.size()):
+			var m := OctaPacker.mismatch(sources[0], sources[i])
+			if not m.is_empty():
+				why = m
+				break
+		_toast("Cannot pack: %s differs." % why, EditorToaster.SEVERITY_WARNING)
 		return false
 	var created: Array = []
 	for s in map:
@@ -800,7 +813,7 @@ func pack_atlases(cards: Array) -> bool:
 	for pa: OctaAtlas in created:
 		ur.add_do_reference(pa)
 	ur.commit_action()
-	_toast("Packed %d atlas(es) into %d shared atlas(es); %d card(s) now share one material per quality." % [sources.size(), packed.size(), moved])
+	_toast("Packed %d atlases into %d; %d cards now share one material." % [sources.size(), packed.size(), moved])
 	_dock.refresh()
 	EditorInterface.mark_scene_as_unsaved()
 	return true
@@ -847,7 +860,8 @@ func open_scene_picker() -> void:
 		_toast("Open a scene first.", EditorToaster.SEVERITY_WARNING)
 		return
 	_picker.populate(root, _settings)
-	_picker.popup_centered()
+	var target: Vector2i = _picker.fit_to_editor(EditorInterface.get_base_control().get_viewport_rect().size)
+	_picker.popup_centered_clamped(target, 0.9)
 
 
 func _on_picked(nodes: Array) -> void:

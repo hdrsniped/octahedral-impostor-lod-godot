@@ -442,6 +442,9 @@ func _run() -> void:
 	var picker = plug._picker
 	plug.open_scene_picker()
 	await get_tree().process_frame
+	var picker_screen := EditorInterface.get_base_control().get_viewport_rect().size
+	var picker_need: Vector2 = picker.get_contents_minimum_size()
+	_check(picker.visible and picker.size.y <= picker_screen.y * 0.85 and picker_need.y <= picker.size.y and picker_need.x <= picker.size.x, "the Bake Scene window fits the editor and its content (%d x %d of %d x %d, needs %d x %d)" % [picker.size.x, picker.size.y, picker_screen.x, picker_screen.y, picker_need.x, picker_need.y])
 	var picker_rows: Array = picker._rows
 	var group_rows := picker_rows.filter(func(r: TreeItem) -> bool: return r.get_text(1).begins_with("Group "))
 	_check(group_rows.size() == 1 and group_rows[0].get_text(1) == "Group Props (2 objects)" and group_rows[0].is_checked(0) and picker_rows.all(func(r: TreeItem) -> bool: return not r.get_text(1).begins_with("Prop")), "Bake Scene lists a group as one ticked item")
@@ -605,6 +608,8 @@ func _options_checks(dock: Object, plug: Object, dialog: ConfirmationDialog, set
 	var help: AcceptDialog = _find(EditorInterface.get_base_control(), func(n: Node) -> bool: return n is AcceptDialog and n.title == "Octahedral Impostor LOD - Help")
 	var help_text: String = _find(help, func(n: Node) -> bool: return n is RichTextLabel).get_parsed_text() if help != null else ""
 	_check(help != null and help.visible and ["Bake Scene", "Re-bake All", "Select Impostors in Scene", "Overdraw", "precise search", "half-res", "Shadow views", "--help", "OctaBakeQueue.shared", "OctaImpostorGroup"].all(func(t: String) -> bool: return help_text.contains(t)), "help dialog describes the menu, groups, options, debug views, CLI and queue")
+	var help_screen := EditorInterface.get_base_control().get_viewport_rect().size
+	_check(help != null and help.size.y <= help_screen.y * 0.85 and help.get_contents_minimum_size().y <= help.size.y, "the help window fits the editor and its content (%d x %d of %d x %d)" % [help.size.x, help.size.y, help_screen.x, help_screen.y])
 	if help != null:
 		help.hide()
 

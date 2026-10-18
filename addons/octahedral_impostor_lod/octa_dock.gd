@@ -46,11 +46,11 @@ func _init(plugin: EditorPlugin) -> void:
 	actions.add_child(_button("Check Quality", "Compare the impostors with the real meshes from 8 angles.", _plugin._check))
 	actions.add_child(_button("Bake Scene...", "Pick objects from the whole scene to bake with a checklist.", _plugin.open_scene_picker))
 	actions.add_child(_button("Remove", "Remove the impostors of the selected objects (undoable).", _plugin._remove))
-	var join := _button("Join", "Merge the selected impostors that are close together into one draw call per group (undoable). Join Cell, Adaptive Join and the region limits are in the bake dialog. Their real meshes are hidden.", _join)
+	var join := _button("Join", "Merge the selected cards of the same object into one draw call per group (undoable).", _join)
 	actions.add_child(join)
 	var rebake := _button("Re-bake", "Bake the selected impostors again with their saved settings.", _rebake)
 	actions.add_child(rebake)
-	actions.add_child(_button("Pack Atlases", "Merge the atlases of the selected impostors into shared ones without re-baking, so their cards share one material and can be joined (undoable). Atlases must agree on grid size, view size, padding and atlas options.", _pack))
+	actions.add_child(_button("Pack Atlases", "Merge the selected cards' atlases into shared ones without re-baking (undoable).", _pack))
 	_joins = [join, rebake]
 	actions.add_child(_button("Select Impostors", "Select the impostor cards of the selected objects.", _select_cards))
 	actions.add_child(_button("Select Sources", "Select the real objects of the selected cards.", _select_sources))
